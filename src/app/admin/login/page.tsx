@@ -3,47 +3,41 @@
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Zap, Loader2, ArrowRight, Wifi, WifiOff } from 'lucide-react'
+import { Zap, Loader2, ArrowRight, Wifi, WifiOff, Eye, EyeOff } from 'lucide-react'
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [dbReady, setDbReady] = useState(false)
-  const [dbWarming, setDbWarming] = useState(true)
+  const [dbReady, setDbReady] = useState(true)
+  const [dbWarming, setDbWarming] = useState(false)
 
-  // Warm up database connection on page load (Neon cold start)
+  // Fast non-blocking background database warm-up (never blocks or stalls login UI)
   useEffect(() => {
-    let attempts = 0
-    const maxAttempts = 5
+    let cancelled = false
+    const slowTimer = setTimeout(() => {
+      if (!cancelled) setDbWarming(true)
+    }, 1500)
 
-    const warmUp = async () => {
-      attempts++
-      try {
-        const res = await fetch('/api/auth/ping')
-        const data = await res.json()
-        if (data.ok) {
-          setDbReady(true)
+    fetch('/api/auth/ping', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled) {
+          setDbReady(Boolean(data?.ok))
           setDbWarming(false)
-          return
         }
-      } catch {
-        // Ignore fetch errors
-      }
+      })
+      .catch(() => {
+        if (!cancelled) setDbWarming(false)
+      })
+      .finally(() => clearTimeout(slowTimer))
 
-      if (attempts < maxAttempts) {
-        // Wait and retry
-        await new Promise((r) => setTimeout(r, 2000 * attempts))
-        warmUp()
-      } else {
-        // Give up warming but still allow login attempt
-        setDbReady(true)
-        setDbWarming(false)
-      }
+    return () => {
+      cancelled = true
+      clearTimeout(slowTimer)
     }
-
-    warmUp()
   }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -232,26 +226,36 @@ export default function AdminLoginPage() {
                 <label htmlFor="password" className="text-sm font-medium text-foreground">
                   Password
                 </label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  className="bg-secondary/50 text-foreground placeholder:text-muted-foreground"
-                  style={{
-                    borderColor: 'var(--gg-separator)',
-                  }}
-                  onFocus={(e) => {
-                    e.currentTarget.style.borderColor = 'color-mix(in srgb, var(--gg-vermillion) 50%, transparent)'
-                    e.currentTarget.style.boxShadow = '0 0 0 3px color-mix(in srgb, var(--gg-vermillion) 10%, transparent)'
-                  }}
-                  onBlur={(e) => {
-                    e.currentTarget.style.borderColor = 'var(--gg-separator)'
-                    e.currentTarget.style.boxShadow = 'none'
-                  }}
-                />
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    className="bg-secondary/50 text-foreground placeholder:text-muted-foreground pr-10"
+                    style={{
+                      borderColor: 'var(--gg-separator)',
+                    }}
+                    onFocus={(e) => {
+                      e.currentTarget.style.borderColor = 'color-mix(in srgb, var(--gg-vermillion) 50%, transparent)'
+                      e.currentTarget.style.boxShadow = '0 0 0 3px color-mix(in srgb, var(--gg-vermillion) 10%, transparent)'
+                    }}
+                    onBlur={(e) => {
+                      e.currentTarget.style.borderColor = 'var(--gg-separator)'
+                      e.currentTarget.style.boxShadow = 'none'
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
 
               <Button

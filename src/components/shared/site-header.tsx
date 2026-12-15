@@ -1726,9 +1726,13 @@ export function SiteHeader() {
         setMobileMenuOpen(false)
         setCommandOpen(false)
       }
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         setCommandOpen((prev) => !prev)
+      }
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault()
+        window.location.href = '/admin/dashboard'
       }
     }
     window.addEventListener('keydown', onKey)
