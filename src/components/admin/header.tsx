@@ -1,10 +1,11 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useTheme } from 'next-themes'
-import { Menu, LogOut, User, ChevronRight, Sun, Moon, ShieldCheck, DollarSign } from 'lucide-react'
+import { Menu, LogOut, User, ChevronRight, Sun, Moon, ShieldCheck, DollarSign, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
@@ -26,6 +27,7 @@ interface HeaderProps {
     avatar?: string | null
   }
   onMenuClick: () => void
+  onCommandOpen?: () => void
 }
 
 // Map of path prefixes to page titles and section subtitles
@@ -80,11 +82,21 @@ function getInitials(name: string): string {
     .slice(0, 2)
 }
 
-export function Header({ user, onMenuClick }: HeaderProps) {
+export function Header({ user, onMenuClick, onCommandOpen }: HeaderProps) {
   const router = useRouter()
   const pathname = usePathname()
   const { theme, setTheme } = useTheme()
   const { title, subtitle } = getPageMeta(pathname)
+  const [pendingOrders, setPendingOrders] = useState<number>(0)
+
+  useEffect(() => {
+    fetch('/api/orders?paymentStatus=pending&limit=1')
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.pagination?.total) setPendingOrders(j.pagination.total)
+      })
+      .catch(() => {})
+  }, [pathname])
 
   const handleLogout = async () => {
     try {
@@ -141,15 +153,34 @@ export function Header({ user, onMenuClick }: HeaderProps) {
         </div>
       </div>
 
-      {/* Quick Admin Shortcuts & Theme Toggle */}
-      <div className="hidden md:flex items-center gap-1.5">
-        <Button variant="outline" size="sm" asChild className="h-8 text-xs gap-1.5">
+      {/* Quick Admin Command Bar, Live Pending Orders & Theme Toggle */}
+      <div className="flex items-center gap-1.5">
+        {onCommandOpen && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onCommandOpen}
+            className="h-8 px-2.5 text-xs gap-2 text-muted-foreground hover:text-foreground"
+          >
+            <Search className="h-3.5 w-3.5" />
+            <span className="hidden lg:inline">Search admin...</span>
+            <kbd className="hidden sm:inline-flex items-center rounded border bg-muted px-1.5 py-0.5 text-[10px] font-mono">
+              ⌘K
+            </kbd>
+          </Button>
+        )}
+        <Button variant="outline" size="sm" asChild className="hidden md:inline-flex h-8 text-xs gap-1.5">
           <Link href="/admin/orders">
             <DollarSign className="h-3.5 w-3.5 text-emerald-500" />
             Orders
+            {pendingOrders > 0 && (
+              <span className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white animate-pulse">
+                {pendingOrders}
+              </span>
+            )}
           </Link>
         </Button>
-        <Button variant="outline" size="sm" asChild className="h-8 text-xs gap-1.5">
+        <Button variant="outline" size="sm" asChild className="hidden xl:inline-flex h-8 text-xs gap-1.5">
           <Link href="/admin/system/health">
             <ShieldCheck className="h-3.5 w-3.5 text-sky-500" />
             Health
