@@ -2,7 +2,9 @@
 
 import { useRouter } from 'next/navigation'
 import { usePathname } from 'next/navigation'
-import { Menu, LogOut, User, ChevronRight } from 'lucide-react'
+import Link from 'next/link'
+import { useTheme } from 'next-themes'
+import { Menu, LogOut, User, ChevronRight, Sun, Moon, ShieldCheck, DollarSign } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
@@ -29,13 +31,28 @@ interface HeaderProps {
 // Map of path prefixes to page titles and section subtitles
 const PAGE_META: Record<string, { title: string; subtitle: string }> = {
   '/admin/dashboard': { title: 'Dashboard', subtitle: 'Overview & Analytics' },
+  '/admin/activity': { title: 'Activity Feed', subtitle: 'Live Platform Events' },
   '/admin/clients': { title: 'Clients', subtitle: 'CRM & Contacts' },
   '/admin/deals': { title: 'Deals', subtitle: 'Pipeline Management' },
+  '/admin/support': { title: 'Support Tickets', subtitle: 'Client Helpdesk' },
+  '/admin/orders': { title: 'Orders & Approvals', subtitle: 'Verify Payments & Issue Keys' },
+  '/admin/finance/gateways': { title: 'Payment Gateways', subtitle: 'Stripe, Safepay & Bank Setup' },
   '/admin/finance': { title: 'Finance', subtitle: 'Billing & Revenue' },
+  '/admin/payments': { title: 'Payments', subtitle: 'Transactions & Settlements' },
+  '/admin/subscriptions': { title: 'Subscriptions', subtitle: 'Recurring Plans & Renewals' },
+  '/admin/licenses': { title: 'Licenses', subtitle: 'Serial Keys & Activations' },
+  '/admin/communications/whatsapp': { title: 'WhatsApp Hub', subtitle: 'Direct Sales & Support' },
   '/admin/communications': { title: 'Communications', subtitle: 'Support & Messaging' },
+  '/admin/marketing/social': { title: 'Social & Meta', subtitle: 'Facebook, IG & Campaigns' },
   '/admin/marketing': { title: 'Marketing', subtitle: 'Campaigns & Social' },
+  '/admin/integrations': { title: 'Integration Hub', subtitle: 'ERP Connectors & Sync' },
+  '/admin/sync-logs': { title: 'Sync Logs', subtitle: 'Data Sync History' },
+  '/admin/devices': { title: 'Devices', subtitle: 'Registered ERP Terminals' },
   '/admin/erp': { title: 'ERP Systems', subtitle: '21 Industry ERPs' },
   '/admin/reports': { title: 'Reports', subtitle: 'Analytics & Insights' },
+  '/admin/content': { title: 'Content Manager', subtitle: 'Website & Link Manager' },
+  '/admin/audit-logs': { title: 'Audit Logs', subtitle: 'Security & Admin Trail' },
+  '/admin/system/health': { title: 'System Health', subtitle: 'DB, Payments & Meta CAPI' },
   '/admin/system': { title: 'System', subtitle: 'Settings & Configuration' },
 }
 
@@ -66,6 +83,7 @@ function getInitials(name: string): string {
 export function Header({ user, onMenuClick }: HeaderProps) {
   const router = useRouter()
   const pathname = usePathname()
+  const { theme, setTheme } = useTheme()
   const { title, subtitle } = getPageMeta(pathname)
 
   const handleLogout = async () => {
@@ -108,8 +126,8 @@ export function Header({ user, onMenuClick }: HeaderProps) {
       {/* Page title with breadcrumb subtitle */}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
-          <ChevronRight className="h-3.5 w-3.5 text-gray-600 shrink-0" />
-          <h1 className="text-lg font-semibold text-white tracking-tight">{title}</h1>
+          <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+          <h1 className="text-lg font-semibold text-foreground tracking-tight truncate">{title}</h1>
           <span
             className="hidden sm:inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium border"
             style={{
@@ -121,6 +139,31 @@ export function Header({ user, onMenuClick }: HeaderProps) {
             {subtitle}
           </span>
         </div>
+      </div>
+
+      {/* Quick Admin Shortcuts & Theme Toggle */}
+      <div className="hidden md:flex items-center gap-1.5">
+        <Button variant="outline" size="sm" asChild className="h-8 text-xs gap-1.5">
+          <Link href="/admin/orders">
+            <DollarSign className="h-3.5 w-3.5 text-emerald-500" />
+            Orders
+          </Link>
+        </Button>
+        <Button variant="outline" size="sm" asChild className="h-8 text-xs gap-1.5">
+          <Link href="/admin/system/health">
+            <ShieldCheck className="h-3.5 w-3.5 text-sky-500" />
+            Health
+          </Link>
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 text-muted-foreground hover:text-foreground"
+          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          aria-label="Toggle Light or Dark Mode"
+        >
+          {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+        </Button>
       </div>
 
       {/* User dropdown */}

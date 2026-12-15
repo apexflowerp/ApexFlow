@@ -62,16 +62,20 @@ const navGroups: NavGroup[] = [
   {
     label: 'Finance',
     items: [
+      { label: 'Orders & Approvals', icon: DollarSign, path: '/admin/orders', badge: 'LIVE' },
       { label: 'Invoices', icon: FileText, path: '/admin/finance' },
-      { label: 'Payments', icon: CreditCard, path: '/admin/payments', badge: 'NEW' },
-      { label: 'Subscriptions', icon: Repeat, path: '/admin/subscriptions', badge: 'NEW' },
-      { label: 'Licenses', icon: Key, path: '/admin/licenses', badge: 'NEW' },
+      { label: 'Payments', icon: CreditCard, path: '/admin/payments' },
+      { label: 'Subscriptions', icon: Repeat, path: '/admin/subscriptions' },
+      { label: 'Licenses', icon: Key, path: '/admin/licenses' },
+      { label: 'Payment Gateways', icon: Plug, path: '/admin/finance/gateways', badge: 'NEW' },
     ],
   },
   {
     label: 'Marketing',
     items: [
       { label: 'Campaigns', icon: Megaphone, path: '/admin/marketing' },
+      { label: 'Social & Meta', icon: BarChart3, path: '/admin/marketing/social' },
+      { label: 'WhatsApp Hub', icon: MessageSquare, path: '/admin/communications/whatsapp', badge: 'NEW' },
       { label: 'Communications', icon: MessageSquare, path: '/admin/communications' },
     ],
   },
@@ -79,8 +83,8 @@ const navGroups: NavGroup[] = [
     label: 'Integrations',
     items: [
       { label: 'Integration Hub', icon: Plug, path: '/admin/integrations', badge: 'LIVE' },
-      { label: 'Sync Logs', icon: ScrollText, path: '/admin/sync-logs', badge: 'NEW' },
-      { label: 'Devices', icon: Smartphone, path: '/admin/devices', badge: 'NEW' },
+      { label: 'Sync Logs', icon: ScrollText, path: '/admin/sync-logs' },
+      { label: 'Devices', icon: Smartphone, path: '/admin/devices' },
     ],
   },
   {
@@ -88,9 +92,10 @@ const navGroups: NavGroup[] = [
     items: [
       { label: 'ERP Systems', icon: Boxes, path: '/admin/erp' },
       { label: 'Reports', icon: BarChart3, path: '/admin/reports' },
-      { label: 'Content Manager', icon: FileText, path: '/admin/content', badge: 'NEW' },
+      { label: 'Content Manager', icon: FileText, path: '/admin/content' },
       { label: 'Users & Roles', icon: KeyRound, path: '/admin/system/users' },
-      { label: 'Audit Logs', icon: ScrollText, path: '/admin/audit-logs', badge: 'NEW' },
+      { label: 'Audit Logs', icon: ScrollText, path: '/admin/audit-logs' },
+      { label: 'System Health', icon: Activity, path: '/admin/system/health', badge: 'NEW' },
       { label: 'System Settings', icon: Settings, path: '/admin/system' },
     ],
   },
