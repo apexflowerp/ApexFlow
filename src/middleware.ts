@@ -26,6 +26,11 @@ const PUBLIC_API_PATHS = new Set([
   '/api/erp-systems', // public ERP catalog
   '/api/erp-clients', // public testimonials on ERP detail pages
   '/api/stripe/webhook', // signature-verified by Stripe
+  '/api/webhooks/stripe', // signature-verified by Stripe (subscriptions + auto-provisioning)
+  '/api/trial/start', // public 7-day free trial provisioning
+  '/api/meta-capi', // public Meta Conversions API event collector
+  '/api/billing/portal', // customer self-serve Stripe Billing Portal
+  '/api/demo-request', // public demo request form
   '/api/admin/sync-cron', // Vercel Cron — CRON_SECRET-verified in the route itself
   '/api/content', // public content blocks (CMS — no auth, cached 60s)
 ])
