@@ -109,6 +109,56 @@ export async function POST(request: NextRequest) {
         break
       }
 
+      case 'invoice.paid': {
+        const invoice = event.data.object as {
+          id: string
+          customer_email?: string | null
+          amount_paid?: number
+          currency?: string
+        }
+        console.log(`[Stripe Webhook] invoice.paid: ${invoice.id}`)
+        if (invoice.customer_email) {
+          await withRetry((tx) =>
+            tx.subscription.updateMany({
+              where: { client: { email: invoice.customer_email as string } },
+              data: { status: 'active' },
+            }),
+          ).catch(() => {})
+        }
+        break
+      }
+
+      case 'invoice.payment_failed': {
+        const invoice = event.data.object as {
+          id: string
+          customer_email?: string | null
+        }
+        console.warn(`[Stripe Webhook] invoice.payment_failed: ${invoice.id}`)
+        if (invoice.customer_email) {
+          await withRetry((tx) =>
+            tx.subscription.updateMany({
+              where: { client: { email: invoice.customer_email as string } },
+              data: { status: 'past_due' },
+            }),
+          ).catch(() => {})
+        }
+        break
+      }
+
+      case 'customer.subscription.deleted': {
+        const sub = event.data.object as { id: string; metadata?: { orderNumber?: string } | null }
+        console.log(`[Stripe Webhook] customer.subscription.deleted: ${sub.id}`)
+        if (sub.metadata?.orderNumber) {
+          await withRetry((tx) =>
+            tx.order.updateMany({
+              where: { orderNumber: sub.metadata?.orderNumber as string },
+              data: { status: 'cancelled', notes: `Stripe subscription ${sub.id} cancelled` },
+            }),
+          ).catch(() => {})
+        }
+        break
+      }
+
       default:
         console.log(`[Stripe Webhook] Unhandled event type: ${event.type}`)
     }

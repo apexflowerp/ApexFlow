@@ -112,46 +112,120 @@ export async function POST(req: NextRequest) {
     // ── Generate order number ──
     const orderNumber = `APX-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
 
+    // ── Check if Safepay Pakistan is configured for PKR local checkout ──
+    const SAFEPAY_KEY = process.env.SAFEPAY_API_KEY || ''
+    const SAFEPAY_CONFIGURED = SAFEPAY_KEY.length > 10 && cur === 'PKR'
+
+    if (['jazzcash', 'easypaisa'].includes(methodId) && SAFEPAY_CONFIGURED) {
+      const spBase = process.env.SAFEPAY_ENV === 'production'
+        ? 'https://api.getsafepay.com'
+        : 'https://sandbox.api.getsafepay.com'
+      try {
+        const spRes = await fetch(`${spBase}/order/v1/init`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            client: SAFEPAY_KEY,
+            amount: totalAmountPKR,
+            currency: 'PKR',
+            environment: process.env.SAFEPAY_ENV === 'production' ? 'production' : 'sandbox',
+          }),
+        })
+        const spJson = await spRes.json()
+        const tracker = spJson?.data?.token
+        if (tracker) {
+          const checkoutHost = process.env.SAFEPAY_ENV === 'production'
+            ? 'https://getsafepay.com'
+            : 'https://sandbox.api.getsafepay.com'
+          const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://apexflowpk.vercel.app'
+          const safepayUrl = `${checkoutHost}/checkout/pay?beacon=${encodeURIComponent(tracker)}&order_id=${encodeURIComponent(orderNumber)}&redirect_url=${encodeURIComponent(`${appUrl}/?checkout=success&order=${orderNumber}`)}&cancel_url=${encodeURIComponent(`${appUrl}/?checkout=cancelled`)}`
+
+          try {
+            await db.order.create({
+              data: {
+                orderNumber,
+                erpSystemId,
+                plan: planKey,
+                billingCycle: cycle,
+                unitPrice: planAmountPKR,
+                totalAmount: totalAmountPKR,
+                currency: cur,
+                status: 'pending',
+                paymentStatus: 'pending',
+                customerEmail,
+                customerName: customerName || customerEmail,
+                customerPhone: customerPhone || null,
+                companyName: companyName || null,
+                paymentMethod: methodId,
+                paymentReference: tracker,
+                modules: Array.isArray(modules) ? JSON.stringify(modules) : null,
+              },
+            })
+          } catch {
+            // DB optional
+          }
+
+          return NextResponse.json({
+            success: true,
+            data: {
+              orderNumber,
+              mode: 'safepay',
+              paymentMethod: methodId,
+              currency: cur,
+              totalAmount: totalDisplayAmount,
+              monthlyDisplayPrice,
+              checkoutUrl: safepayUrl,
+            },
+          })
+        }
+      } catch (err) {
+        console.error('[Safepay] Init failed, falling back to sandbox:', err)
+      }
+    }
+
     // ── Check if Stripe is properly configured ──
     const STRIPE_KEY = process.env.STRIPE_SECRET_KEY || ''
     const STRIPE_CONFIGURED = STRIPE_KEY.startsWith('sk_live_') || (STRIPE_KEY.startsWith('sk_test_') && STRIPE_KEY.length > 30)
 
-    // ── Card / Apple Pay / Google Pay — Use Stripe if configured ──
+    // ── Card / Apple Pay / Google Pay — Use Stripe Subscriptions if configured ──
     if (['card', 'apple_pay', 'google_pay'].includes(methodId) && STRIPE_CONFIGURED) {
       const { getStripe } = await import('@/lib/stripe')
       const stripe = getStripe()
 
       if (stripe) {
-        // For Stripe subscription, use the RECURRING amount (per interval)
-        // Monthly: monthlyPlanPrice + monthlyModulePrice
-        // Annual: annualTotalPlan + (monthlyModulePrice * 12)
-        const stripeRecurringAmount = totalAmountPKR
+        // Charge in customer's selected currency (Stripe Checkout supports USD, EUR, GBP, AED, SAR, PKR, etc.)
+        const stripeCurrency = cur.toLowerCase()
+        const stripeUnitAmount = Math.round(totalDisplayAmount * 100)
+        const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://apexflowpk.vercel.app'
 
         const session = await stripe.checkout.sessions.create({
           customer_email: customerEmail,
-          payment_method_types: methodId === 'card' ? ['card'] : [methodId === 'apple_pay' ? 'apple_pay' : 'card'],
+          // 'card' natively enables Apple Pay & Google Pay in Stripe Checkout
+          payment_method_types: ['card'],
           line_items: [
             {
               price_data: {
-                currency: 'pkr',
+                currency: stripeCurrency,
                 product_data: {
                   name: `ApexFlow ${planConfig.name} — ${erpSlug}`,
-                  description: `${planConfig.name} plan · ${cycle} billing${moduleMonthlyPKR > 0 ? ` + ${Array.isArray(modules) ? modules.length : 0} modules` : ''}`,
+                  description: `${planConfig.name} plan · ${cycle} subscription${moduleMonthlyPKR > 0 ? ` + ${Array.isArray(modules) ? modules.length : 0} modules` : ''}`,
                 },
-                unit_amount: stripeRecurringAmount * 100,
+                unit_amount: stripeUnitAmount,
                 recurring: cycle === 'annual' ? { interval: 'year' } : { interval: 'month' },
               },
               quantity: 1,
             },
           ],
           mode: 'subscription',
-          success_url: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
-          cancel_url: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/?checkout=cancelled`,
+          allow_promotion_codes: true,
+          success_url: `${appUrl}/?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
+          cancel_url: `${appUrl}/?checkout=cancelled`,
           metadata: {
             orderNumber,
             plan: planKey,
             erpSlug,
             billingCycle: cycle,
+            currency: cur,
             customerName: customerName || '',
             companyName: companyName || '',
             modules: Array.isArray(modules) ? modules.join(',') : '',

@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { FALLBACK_ERP_DATA, getErpIcon, getErpColor } from '@/lib/erp-data'
+import { trackMetaEvent } from '@/lib/meta-tracking'
 import type { ErpSystemData } from '@/lib/erp-data'
 import { PRICING_PLANS, getMonthlyDisplayPrice, getPlanPrice } from '@/lib/pricing-config'
 import type { PlanId, BillingCycle } from '@/lib/pricing-config'
@@ -373,26 +374,26 @@ const slideVariants = {
 /* ------------------------------------------------------------------ */
 
 const STEPS = [
-  { number: 1, label: 'Select ERP' },
+  { number: 1, label: 'ERP' },
   { number: 2, label: 'Modules' },
-  { number: 3, label: 'Plan & Currency' },
+  { number: 3, label: 'Plan' },
   { number: 4, label: 'Details' },
-  { number: 5, label: 'Payment Method' },
+  { number: 5, label: 'Payment' },
   { number: 6, label: 'Pay' },
 ]
 
 function StepIndicator({ currentStep }: { currentStep: CheckoutStep }) {
   return (
-    <div className="flex items-center justify-center gap-1 mb-8 overflow-x-auto px-1">
+    <div className="flex items-center justify-start xl:justify-center gap-1 mb-6 overflow-x-auto px-1 py-1 no-scrollbar">
       {STEPS.map((step, idx) => (
         <div key={step.number} className="flex items-center shrink-0">
           <div className="flex items-center gap-1.5">
             <div
-              className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-semibold transition-all duration-300 ${
+              className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold transition-all duration-300 ${
                 step.number < currentStep
                   ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/25'
                   : step.number === currentStep
-                  ? 'bg-primary/10 text-primary border-2 border-primary/40 shadow-sm shadow-primary/10'
+                  ? 'bg-primary/15 text-primary border-2 border-primary/50 shadow-sm shadow-primary/10'
                   : 'bg-secondary/80 text-muted-foreground border border-border'
               }`}
             >
@@ -403,7 +404,7 @@ function StepIndicator({ currentStep }: { currentStep: CheckoutStep }) {
               )}
             </div>
             <span
-              className={`text-[11px] font-medium hidden md:inline transition-colors duration-200 ${
+              className={`text-[11px] font-medium hidden sm:inline whitespace-nowrap transition-colors duration-200 ${
                 step.number <= currentStep
                   ? 'text-foreground'
                   : 'text-muted-foreground'
@@ -414,7 +415,7 @@ function StepIndicator({ currentStep }: { currentStep: CheckoutStep }) {
           </div>
           {idx < STEPS.length - 1 && (
             <div
-              className={`w-6 h-px mx-1.5 transition-colors duration-300 ${
+              className={`w-3.5 lg:w-5 h-px mx-1 transition-colors duration-300 ${
                 step.number < currentStep
                   ? 'bg-primary'
                   : step.number === currentStep
@@ -949,15 +950,15 @@ function StepEnterDetails({
       {/* Form Fields */}
       <div className="space-y-4">
         <div className="space-y-1.5">
-          <Label htmlFor="customerName" className="text-sm font-medium">
+          <Label htmlFor="customerName" className="text-sm font-medium text-foreground">
             Full Name <span className="text-red-500">*</span>
           </Label>
           <Input
             id="customerName"
-            placeholder="John Doe"
+            placeholder="Ahmed Raza"
             value={state.customerName}
             onChange={(e) => onUpdate({ customerName: e.target.value })}
-            className={errors.customerName ? 'border-red-500 focus-visible:ring-red-500' : ''}
+            className={`bg-background text-foreground placeholder:text-muted-foreground/80 border-border ${errors.customerName ? 'border-red-500 focus-visible:ring-red-500' : ''}`}
           />
           {errors.customerName && (
             <p className="text-xs text-red-500">{errors.customerName}</p>
@@ -965,16 +966,16 @@ function StepEnterDetails({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="customerEmail" className="text-sm font-medium">
+          <Label htmlFor="customerEmail" className="text-sm font-medium text-foreground">
             Email <span className="text-red-500">*</span>
           </Label>
           <Input
             id="customerEmail"
             type="email"
-            placeholder="john@company.com"
+            placeholder="ahmed@company.com"
             value={state.customerEmail}
             onChange={(e) => onUpdate({ customerEmail: e.target.value })}
-            className={errors.customerEmail ? 'border-red-500 focus-visible:ring-red-500' : ''}
+            className={`bg-background text-foreground placeholder:text-muted-foreground/80 border-border ${errors.customerEmail ? 'border-red-500 focus-visible:ring-red-500' : ''}`}
           />
           {errors.customerEmail && (
             <p className="text-xs text-red-500">{errors.customerEmail}</p>
@@ -982,16 +983,16 @@ function StepEnterDetails({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="customerPhone" className="text-sm font-medium">
-            Phone <span className="text-red-500">*</span>
+          <Label htmlFor="customerPhone" className="text-sm font-medium text-foreground">
+            Phone / WhatsApp <span className="text-red-500">*</span>
           </Label>
           <Input
             id="customerPhone"
             type="tel"
-            placeholder="+92 300 1234567"
+            placeholder="+92 307 4903277"
             value={state.customerPhone}
             onChange={(e) => onUpdate({ customerPhone: e.target.value })}
-            className={errors.customerPhone ? 'border-red-500 focus-visible:ring-red-500' : ''}
+            className={`bg-background text-foreground placeholder:text-muted-foreground/80 border-border ${errors.customerPhone ? 'border-red-500 focus-visible:ring-red-500' : ''}`}
           />
           {errors.customerPhone && (
             <p className="text-xs text-red-500">{errors.customerPhone}</p>
@@ -999,15 +1000,15 @@ function StepEnterDetails({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="companyName" className="text-sm font-medium">
+          <Label htmlFor="companyName" className="text-sm font-medium text-foreground">
             Company Name <span className="text-red-500">*</span>
           </Label>
           <Input
             id="companyName"
-            placeholder="Acme Corporation"
+            placeholder="Horizon Apparel Pvt. Ltd."
             value={state.companyName}
             onChange={(e) => onUpdate({ companyName: e.target.value })}
-            className={errors.companyName ? 'border-red-500 focus-visible:ring-red-500' : ''}
+            className={`bg-background text-foreground placeholder:text-muted-foreground/80 border-border ${errors.companyName ? 'border-red-500 focus-visible:ring-red-500' : ''}`}
           />
           {errors.companyName && (
             <p className="text-xs text-red-500">{errors.companyName}</p>
@@ -2031,11 +2032,22 @@ export function CheckoutModal({ open, onOpenChange, preselectedPlan }: CheckoutM
       })
       setIsProcessing(false)
 
-      // For Stripe redirect, auto-redirect
-      if (result.mode === 'stripe' && result.checkoutUrl) {
+      // Track conversion in Meta Pixel + Server-Side Meta CAPI
+      trackMetaEvent('Subscribe', {
+        content_name: `${state.selectedErp?.name || 'ApexFlow'} (${state.selectedPlan})`,
+        content_category: state.billingCycle,
+        currency: result.currency || state.currency,
+        value: Number(result.totalAmount) || 0,
+        email: state.customerEmail,
+        phone: state.customerPhone,
+        order_id: result.orderNumber,
+      })
+
+      // For Stripe or Safepay hosted checkout, auto-redirect
+      if ((result.mode === 'stripe' || result.mode === 'safepay') && result.checkoutUrl) {
         setTimeout(() => {
           window.location.href = result.checkoutUrl
-        }, 2000)
+        }, 1800)
       }
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Network error. Please check your connection and try again.')

@@ -818,7 +818,7 @@ function CustomPackageBuilder({ detail, colors, onNavigate }: CustomPackageBuild
                       {selectedModules.size} modules × PKR {perModulePrice.toLocaleString()}
                     </span>
                     <span className="text-foreground font-medium">
-                      PKR {totalPrice.toLocaleString()}/mo
+                      PKR {individualTotal.toLocaleString()}/mo
                     </span>
                   </div>
                   {savingsPercent > 0 && (
