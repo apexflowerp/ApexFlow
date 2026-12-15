@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db, withRetry } from '@/lib/db'
 import { verifyWebhookSignature, isStripeConfigured, retrieveCheckoutSession } from '@/lib/stripe'
+import { provisionOrderToLinkedErp } from '@/lib/erp-provisioning'
 
 export async function POST(request: NextRequest) {
   try {
@@ -66,19 +67,19 @@ export async function POST(request: NextRequest) {
 
         // Only process if order is still pending
         if (order.status === 'pending' && session.payment_status === 'paid') {
-          // The success route handles the full record creation.
-          // The webhook acts as a backup in case the redirect was missed.
           await withRetry((tx) =>
             tx.order.update({
               where: { id: order.id },
               data: {
-                status: 'completed',
-                paymentStatus: 'paid',
                 stripePaymentIntentId: session.payment_intent ?? undefined,
                 paidAt: new Date(),
               },
             }),
           )
+          // Automatically register client in linked ERP, generate DB/credentials/serial key & sync to Admin Panel
+          await provisionOrderToLinkedErp(order.id, {
+            adminNotes: `Auto-provisioned via Stripe Webhook (${session.id})`,
+          }).catch((err) => console.error('[Stripe Webhook] Auto-provision error:', err))
         }
         break
       }
